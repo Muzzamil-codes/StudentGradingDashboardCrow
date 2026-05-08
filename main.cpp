@@ -2,170 +2,138 @@
 #include <sstream>
 #include "crow/http_response.h"
 #include "crow/json.h"
-#include <optional>
-
 #define CROW_MAIN
-
 #include "crow.h"
 
-crow::json::wvalue error2json(const std::string &errstring) {
-  crow::json::wvalue r;
-  r["error"] = errstring;
-  return r;
-}
-
-struct Student {
-    int roll_no;
-    std::string name;
-    std::string project_title;
-    int marks;
+struct Record {
+    int id;
+    std::string fullname;
+    std::string topic;
+    int grade;
 };
 
-// Helper function to read students
-std::vector<Student> read_students() {
-    std::vector<Student> students;
-    std::ifstream file("students.json");
+std::vector<Record> load_db() {
+    std::vector<Record> records;
+    std::ifstream file("data.json");
     if (file.is_open()) {
-        std::stringstream buffer;
-        buffer << file.rdbuf();
-        auto parsed = crow::json::load(buffer.str());
+        std::stringstream buf;
+        buf << file.rdbuf();
+        auto parsed = crow::json::load(buf.str());
         if (parsed) {
             for (const auto& item : parsed) {
-                Student s;
-                s.roll_no = item["roll_no"].i();
-                s.name = item["name"].s();
-                s.project_title = item["project_title"].s();
-                s.marks = item["marks"].i();
-                students.push_back(s);
+                Record rec;
+                rec.id = item["id"].i();
+                rec.fullname = item["fullname"].s();
+                rec.topic = item["topic"].s();
+                rec.grade = item["grade"].i();
+                records.push_back(rec);
             }
         }
     }
-    return students;
+    return records;
 }
 
-// Helper function to write students
-void write_students(const std::vector<Student>& students) {
-    crow::json::wvalue::list l;
-    for (const auto& s : students) {
-        crow::json::wvalue w;
-        w["roll_no"] = s.roll_no;
-        w["name"] = s.name;
-        w["project_title"] = s.project_title;
-        w["marks"] = s.marks;
-        l.push_back(std::move(w));
+void save_db(const std::vector<Record>& records) {
+    crow::json::wvalue::list out_list;
+    for (const auto& r : records) {
+        crow::json::wvalue entry;
+        entry["id"] = r.id;
+        entry["fullname"] = r.fullname;
+        entry["topic"] = r.topic;
+        entry["grade"] = r.grade;
+        out_list.push_back(std::move(entry));
     }
-    crow::json::wvalue root(l);
-    std::ofstream file("students.json");
-    file << root.dump();
+    std::ofstream file("data.json");
+    file << crow::json::wvalue(out_list).dump();
 }
 
 int main() {
-  crow::SimpleApp app;
+    crow::SimpleApp app;
 
-  CROW_ROUTE(app, "/").methods(crow::HTTPMethod::Get)
-      ([]() {
+    CROW_ROUTE(app, "/").methods(crow::HTTPMethod::Get)([]() {
         crow::mustache::context ctx;
-        auto students = read_students();
-        crow::json::wvalue::list l;
-        for (const auto& s : students) {
-            crow::json::wvalue w;
-            w["roll_no"] = s.roll_no;
-            w["name"] = s.name;
-            w["project_title"] = s.project_title;
-            w["marks"] = s.marks;
-            l.push_back(std::move(w));
+        auto records = load_db();
+        crow::json::wvalue::list ctx_list;
+        for (const auto& r : records) {
+            crow::json::wvalue entry;
+            entry["id"] = r.id;
+            entry["fullname"] = r.fullname;
+            entry["topic"] = r.topic;
+            entry["grade"] = r.grade;
+            ctx_list.push_back(std::move(entry));
         }
-        ctx["students"] = crow::json::wvalue(l);
+        ctx["records"] = crow::json::wvalue(ctx_list);
         return crow::mustache::load("dashboard.html").render(ctx);
-      });
+    });
 
-  CROW_ROUTE(app, "/addstudent").methods(crow::HTTPMethod::Get)
-      ([]() {
+    CROW_ROUTE(app, "/new").methods(crow::HTTPMethod::Get)([]() {
         crow::mustache::context ctx;
         ctx["is_edit"] = false;
         return crow::mustache::load("form.html").render(ctx);
-      });
+    });
 
-  CROW_ROUTE(app, "/addstudent").methods(crow::HTTPMethod::Post)
-      ([](const crow::request& req, crow::response& res) {
-        auto params = crow::query_string("?" + req.body);
-        int roll_no = std::stoi(params.get("roll_no") ? params.get("roll_no") : "0");
-        std::string name = params.get("name") ? params.get("name") : "";
-        std::string project_title = params.get("project_title") ? params.get("project_title") : "";
-        int marks = std::stoi(params.get("marks") ? params.get("marks") : "0");
+    CROW_ROUTE(app, "/new").methods(crow::HTTPMethod::Post)([](const crow::request& req, crow::response& res) {
+        auto qs = crow::query_string("?" + req.body);
+        Record rec;
+        rec.id = std::stoi(qs.get("id") ? qs.get("id") : "0");
+        rec.fullname = qs.get("fullname") ? qs.get("fullname") : "";
+        rec.topic = qs.get("topic") ? qs.get("topic") : "";
+        rec.grade = std::stoi(qs.get("grade") ? qs.get("grade") : "0");
 
-        auto students = read_students();
-        Student new_s;
-        new_s.roll_no = roll_no;
-        new_s.name = name;
-        new_s.project_title = project_title;
-        new_s.marks = marks;
-        students.push_back(new_s);
-        write_students(students);
+        auto db = load_db();
+        db.push_back(rec);
+        save_db(db);
 
         res.code = 303;
         res.add_header("Location", "/");
         res.end();
-      });
+    });
 
-  CROW_ROUTE(app, "/editstudent/<int>").methods(crow::HTTPMethod::Get)
-      ([](int roll_no) {
+    CROW_ROUTE(app, "/modify/<int>").methods(crow::HTTPMethod::Get)([](int id) {
         crow::mustache::context ctx;
-        auto students = read_students();
-        for (const auto& s : students) {
-            if (s.roll_no == roll_no) {
+        auto db = load_db();
+        for (const auto& r : db) {
+            if (r.id == id) {
                 ctx["is_edit"] = true;
-                ctx["roll_no"] = roll_no;
-                ctx["name"] = s.name;
-                ctx["project_title"] = s.project_title;
-                ctx["marks"] = s.marks;
+                ctx["id"] = r.id;
+                ctx["fullname"] = r.fullname;
+                ctx["topic"] = r.topic;
+                ctx["grade"] = r.grade;
                 break;
             }
         }
         return crow::mustache::load("form.html").render(ctx);
-      });
+    });
 
-  CROW_ROUTE(app, "/editstudent/<int>").methods(crow::HTTPMethod::Post)
-      ([](const crow::request& req, crow::response& res, int roll_no) {
-        auto params = crow::query_string("?" + req.body);
-        int new_roll_no = std::stoi(params.get("roll_no") ? params.get("roll_no") : std::to_string(roll_no));
-        std::string name = params.get("name") ? params.get("name") : "";
-        std::string project_title = params.get("project_title") ? params.get("project_title") : "";
-        int marks = std::stoi(params.get("marks") ? params.get("marks") : "0");
-
-        auto students = read_students();
-        for (auto& s : students) {
-            if (s.roll_no == roll_no) {
-                s.roll_no = new_roll_no;
-                s.name = name;
-                s.project_title = project_title;
-                s.marks = marks;
+    CROW_ROUTE(app, "/modify/<int>").methods(crow::HTTPMethod::Post)([](const crow::request& req, crow::response& res, int prev_id) {
+        auto qs = crow::query_string("?" + req.body);
+        auto db = load_db();
+        for (auto& r : db) {
+            if (r.id == prev_id) {
+                r.id = std::stoi(qs.get("id") ? qs.get("id") : std::to_string(prev_id));
+                r.fullname = qs.get("fullname") ? qs.get("fullname") : "";
+                r.topic = qs.get("topic") ? qs.get("topic") : "";
+                r.grade = std::stoi(qs.get("grade") ? qs.get("grade") : "0");
                 break;
             }
         }
-        write_students(students);
-
+        save_db(db);
         res.code = 303;
         res.add_header("Location", "/");
         res.end();
-      });
+    });
 
-  CROW_ROUTE(app, "/deletestudent/<int>").methods(crow::HTTPMethod::Post)
-      ([](crow::response& res, int roll_no) {
-        auto students = read_students();
-        std::vector<Student> new_students;
-        for (const auto& s : students) {
-            if (s.roll_no != roll_no) {
-                new_students.push_back(s);
-            }
+    CROW_ROUTE(app, "/remove/<int>").methods(crow::HTTPMethod::Post)([](crow::response& res, int target_id) {
+        auto db = load_db();
+        std::vector<Record> new_db;
+        for (const auto& r : db) {
+            if (r.id != target_id) new_db.push_back(r);
         }
-        write_students(new_students);
-
+        save_db(new_db);
         res.code = 303;
         res.add_header("Location", "/");
         res.end();
-      });
+    });
 
-  app.port(18080).run();
-
+    app.port(18080).run();
 }

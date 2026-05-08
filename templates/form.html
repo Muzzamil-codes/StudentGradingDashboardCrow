@@ -3,42 +3,44 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Add / Edit Student</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Record Application</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootswatch@5.3.2/dist/darkly/bootstrap.min.css" rel="stylesheet">
   </head>
-  <body class="bg-gray-50 text-gray-800">
-
-    <div class="container mx-auto mt-10 max-w-lg bg-white p-8 rounded shadow-md">
-      <h2 class="text-2xl font-bold mb-6 text-center text-gray-700">Student Entry Form</h2>
-      <form action="{{#is_edit}}/editstudent/{{roll_no}}{{/is_edit}}{{^is_edit}}/addstudent{{/is_edit}}" method="POST">
-        
-        <div class="mb-4">
-          <label for="roll_no" class="block text-sm font-medium text-gray-700">Roll No.</label>
-          <input type="number" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" id="roll_no" name="roll_no" value="{{roll_no}}" required>
+  <body>
+    <div class="container mt-5">
+      <div class="row justify-content-center">
+        <div class="col-md-6">
+          <div class="card shadow">
+            <div class="card-header bg-primary text-white">
+              <h5 class="mb-0">Record Form</h5>
+            </div>
+            <div class="card-body">
+              <form action="{{#is_edit}}/modify/{{id}}{{/is_edit}}{{^is_edit}}/new{{/is_edit}}" method="POST">
+                <div class="mb-3">
+                  <label class="form-label">ID Number</label>
+                  <input type="number" class="form-control" name="id" value="{{id}}" required>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Full Name</label>
+                  <input type="text" class="form-control" name="fullname" value="{{fullname}}" required>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">Topic / Subject</label>
+                  <input type="text" class="form-control" name="topic" value="{{topic}}" required>
+                </div>
+                <div class="mb-4">
+                  <label class="form-label">Calculated Score</label>
+                  <input type="number" class="form-control" name="grade" value="{{grade}}" required>
+                </div>
+                <div class="d-grid gap-2">
+                  <button type="submit" class="btn btn-success text-white">Save Changes</button>
+                  <a href="/" class="btn btn-outline-light">Disregard</a>
+                </div>
+              </form>
+            </div>
+          </div>
         </div>
-
-        <div class="mb-4">
-          <label for="name" class="block text-sm font-medium text-gray-700">Name</label>
-          <input type="text" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" id="name" name="name" value="{{name}}" required>
-        </div>
-
-        <div class="mb-4">
-          <label for="project_title" class="block text-sm font-medium text-gray-700">Project Title</label>
-          <input type="text" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" id="project_title" name="project_title" value="{{project_title}}" required>
-        </div>
-
-        <div class="mb-6">
-          <label for="marks" class="block text-sm font-medium text-gray-700">Marks</label>
-          <input type="number" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" id="marks" name="marks" value="{{marks}}" required>
-        </div>
-
-        <div class="flex justify-between">
-          <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">Save</button>
-          <a href="/" class="bg-gray-400 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline text-decoration-none">Cancel</a>
-        </div>
-      </form>
+      </div>
     </div>
-
   </body>
 </html>

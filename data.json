@@ -1,0 +1,4 @@
+[
+  {"id": 1, "fullname": "Sarah Connor", "topic": "Networking", "grade": 98},
+  {"id": 2, "fullname": "Grace Hopper", "topic": "Compilers", "grade": 100}
+]
